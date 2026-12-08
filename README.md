@@ -2,6 +2,8 @@
 
 基于 **ASP.NET Core 8** 的安全网络接入平台后端：控制面负责认证、订阅、节点分配与配置分发，数据面由多台 Linux VPS 承载 WireGuard 隧道。
 
+> 配套客户端：[flashconnect-android](https://github.com/lxy1234cn/flashconnect-android)
+
 > 个人项目，用于展示后端架构与线上问题处理。仓库内的地址、密钥、账号均为占位符，部署时按[部署指南](FlashConnect/Docs/deployment.md)替换。
 
 ## 架构
