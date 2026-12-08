@@ -64,6 +64,8 @@
 | `AppVersionConfig` | 客户端最新版本、下载地址、是否强制更新 |
 | `RateLimitingMiddlewareConfig` | 令牌桶容量、补充速率、清理阈值 |
 
+> `YiPayConfig.ReturnUrl` 必须和实际部署的 `payment-success.html` 地址一致；`NotifyUrl` 必须指向后端 `/api/pay/notify`。两者的区别见第 5 节。
+
 示例（值均为占位符）：
 
 ```json
@@ -120,9 +122,11 @@ dotnet publish FlashConnect.csproj -c Release -o publish
 
 ---
 
-## 5. 管理前端
+## 5. 管理前端与支付成功页
 
-管理后台是纯静态页面，可放在 IIS 静态站点、Nginx 或任意静态托管上。
+这两个页面都是纯静态文件，可以放在 IIS 静态站点、Nginx 或任意静态托管上。它们的访问地址必须和 `appsettings.json` 里的配置对应上。
+
+### 5.1 管理后台 admin.html
 
 1. 上传 `Docs/deploy/admin.html`；
 2. 修改页面中的后端地址（文件内约第 177 行）：
@@ -131,8 +135,56 @@ dotnet publish FlashConnect.csproj -c Release -o publish
 const API = 'https://<API_DOMAIN>';
 ```
 
-3. 上传 `Docs/deploy/payment-success.html`，并确保 `YiPayConfig.ReturnUrl` 指向该页面；
-4. 支付回调地址 `YiPayConfig.NotifyUrl` 必须指向后端 `/api/pay/notify`，且能被支付网关公网访问。
+3. 部署到任意路径，例如 `https://<WEB_DOMAIN>/admin.html`。
+
+### 5.2 支付成功页 payment-success.html
+
+作用：用户在支付网关完成支付后，浏览器会被重定向回这个页面，显示「支付成功」和订单号。
+
+部署要求：
+
+1. 上传 `Docs/deploy/payment-success.html` 到静态站点，使它可以通过 `https://<WEB_DOMAIN>/payment-success.html` 访问；
+2. 在 `appsettings.json` 中把 `YiPayConfig.ReturnUrl` 配成同一个地址：
+
+```json
+"ReturnUrl": "https://<WEB_DOMAIN>/payment-success.html"
+```
+
+**两处必须一致**：`ReturnUrl` 指向哪里，文件就要部署在哪里；路径、文件名、大小写都要对得上。改了文件名或目录，配置也要同步改。
+
+3. 页面会从 URL 的 `out_trade_no` 参数读取订单号并显示；如果支付网关没有回传该参数，页面显示 `---`，不影响支付结果本身。
+
+### 5.3 ReturnUrl 和 NotifyUrl 的区别
+
+| 配置 / 页面 | 谁访问 | 作用 |
+|-------------|--------|------|
+| `ReturnUrl` → `payment-success.html` | 用户浏览器 | 支付完成后跳转回来，给用户看结果 |
+| `NotifyUrl` → `/api/pay/notify` | 支付网关服务器 | 异步通知后端，真正把订单标记为已支付 |
+| `admin.html` 的 `const API` | 管理员浏览器 | 管理后台调用后端接口 |
+
+两个 URL 都必须是公网可访问的 HTTPS 地址。`NotifyUrl` 必须指向后端路由，不能指向静态页面；`ReturnUrl` 必须指向实际部署的静态页面。
+
+### 5.4 代码里的 CORS 白名单
+
+管理后台与后端可能不同域。后端允许的来源写死在 `Extensions/AllowAllCoreExtensions.cs`：
+
+```csharp
+builder.WithOrigins(//允许指定来源
+    "https://<WEB_DOMAIN>",
+    "https://<API_DOMAIN>")
+```
+
+部署到实际域名后，必须把这两个值替换成真实地址并重新发布；URL 末尾不能带斜杠，否则跨域请求会失败。
+
+### 5.5 部署产物与配置对应关系
+
+| 部署产物 / 位置 | 对应配置 | 要求 |
+|-----------------|----------|------|
+| `admin.html` | 页面内 `const API` | 指向 API 域名 |
+| `payment-success.html` | `YiPayConfig.ReturnUrl` | 两处地址完全一致 |
+| 后端 `/api/pay/notify` | `YiPayConfig.NotifyUrl` | 公网可达，指向后端路由 |
+| 后端 | `Extensions/AllowAllCoreExtensions.cs` | CORS 白名单包含前端与 API 域名 |
+| 客户端下载页（可选） | `AppVersionConfig.DownloadUrl` | 指向实际下载地址 |
 
 ---
 
