@@ -1,0 +1,6 @@
+@FlashConnect_HostAddress = http://localhost:5007
+
+GET {{FlashConnect_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

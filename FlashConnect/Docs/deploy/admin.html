@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashConnect 管理后台</title>
+<style>
+/* ===== Reset & Base ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#f0f2f5;color:#1a1a2e;font-size:14px;height:100vh;overflow:hidden}
+input,select,textarea,button{font-family:inherit;font-size:inherit}
+
+/* ===== Login ===== */
+.login-page{display:flex;justify-content:center;align-items:center;height:100vh;background:linear-gradient(135deg,#0f0c29,#302b63)}
+.login-box{background:#fff;border-radius:12px;padding:40px 36px;width:380px;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+.login-box h1{text-align:center;margin-bottom:4px;font-size:22px;color:#1a1a2e}
+.login-box .sub{text-align:center;color:#889;font-size:13px;margin-bottom:28px}
+.login-box label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:4px}
+.login-box input{width:100%;padding:10px 12px;border:1px solid #d9d9d9;border-radius:6px;outline:none;transition:border-color .15s;margin-bottom:16px}
+.login-box input:focus{border-color:#4361ee;box-shadow:0 0 0 2px rgba(67,97,238,.1)}
+.login-box .btn{padding:10px;font-size:15px;font-weight:500;border:none;border-radius:6px;cursor:pointer;transition:background .15s;width:100%;color:#fff;background:#4361ee}
+.login-box .btn:hover{background:#3651d4}
+.login-box .error{color:#c62828;font-size:13px;text-align:center;margin-bottom:12px;display:none}
+
+/* ===== Admin Layout ===== */
+.admin-page{display:none;height:100vh}
+.topbar{background:#1a1a2e;color:#fff;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;flex-shrink:0}
+.topbar .logo{font-weight:600;font-size:16px}
+.topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px;color:#ccc}
+.topbar .logout{cursor:pointer;color:#ccc;font-size:13px;padding:4px 10px;border-radius:4px}
+.topbar .logout:hover{color:#fff;background:rgba(255,255,255,.1)}
+.layout{display:flex;height:calc(100vh - 56px)}
+.sidebar{width:200px;background:#fff;border-right:1px solid #e2e5ea;padding:8px 0;flex-shrink:0;overflow-y:auto}
+.sidebar .item{padding:10px 20px;cursor:pointer;color:#555;font-size:13px;display:flex;align-items:center;gap:8px;transition:all .1s;border-left:3px solid transparent}
+.sidebar .item:hover{background:#f5f5f5;color:#1a1a2e}
+.sidebar .item.active{background:#eef0ff;color:#4361ee;border-left-color:#4361ee;font-weight:500}
+.main{flex:1;padding:20px 24px;overflow-y:auto}
+.page-section{display:none}
+.page-section.active{display:block}
+
+/* ===== Cards ===== */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:8px;padding:16px;border:1px solid #e2e5ea;text-align:center}
+.stat-card .n{font-size:28px;font-weight:700;color:#302b63}
+.stat-card .l{font-size:12px;color:#889;margin-top:2px}
+
+/* ===== Table ===== */
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.toolbar h2{font-size:16px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border:none;border-radius:6px;font-size:13px;cursor:pointer;transition:background .15s;text-decoration:none}
+.btn-p{background:#4361ee;color:#fff}
+.btn-p:hover{background:#3651d4}
+.btn-g{background:#2e7d32;color:#fff}
+.btn-g:hover{background:#1b5e20}
+.btn-r{background:#c62828;color:#fff}
+.btn-r:hover{background:#b71c1c}
+.btn-o{background:#e65100;color:#fff}
+.btn-o:hover{background:#bf360c}
+.btn-s{background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9}
+.btn-s:hover{background:#c8e6c9}
+.btn-xs{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;border:1px solid #e2e5ea;font-size:13px}
+th{padding:10px 12px;text-align:left;font-weight:600;font-size:12px;color:#889;background:#fafbfc;border-bottom:2px solid #e2e5ea;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f0f1f3;color:#444}
+tr:hover td{background:#fafbfc}
+.tbl-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.badge.g{background:#e8f5e9;color:#2e7d32}
+.badge.r{background:#fce4ec;color:#c62828}
+.badge.y{background:#fff8e1;color:#e65100}
+.badge.b{background:#e3f2fd;color:#1565c0}
+
+/* ===== Modal ===== */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.active{display:flex}
+.modal{background:#fff;border-radius:10px;width:640px;max-width:94vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.12)}
+.modal-h{padding:16px 20px;border-bottom:1px solid #e2e5ea;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.modal-h .close{cursor:pointer;font-size:20px;color:#aaa;background:none;border:none}
+.modal-b{padding:16px 20px}
+.modal-b label{display:block;font-size:13px;font-weight:500;color:#555;margin-bottom:3px;margin-top:10px}
+.modal-b label:first-child{margin-top:0}
+.modal-b input,.modal-b select,.modal-b textarea{width:100%;padding:8px 10px;border:1px solid #d9d9d9;border-radius:5px;outline:none}
+.modal-b input:focus,.modal-b select:focus,.modal-b textarea:focus{border-color:#4361ee}
+.modal-b .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-b .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.modal-f{padding:12px 20px;border-top:1px solid #e2e5ea;display:flex;justify-content:flex-end;gap:8px}
+
+/* ===== wg0.conf 展示框 ===== */
+.wg-conf{background:#1a1a2e;color:#e8e8e8;padding:16px;border-radius:8px;font-family:'Courier New',monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:400px;overflow-y:auto;margin-top:10px}
+
+/* ===== Empty ===== */
+.empty{padding:40px;text-align:center;color:#aaa;font-size:14px}
+.loading{text-align:center;padding:20px;color:#889}
+
+/* ===== Response ===== */
+.msg{display:none;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:12px}
+.msg.ok{display:block;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9}
+.msg.err{display:block;background:#fce4ec;color:#c62828;border:1px solid #f8bbd0}
+
+/* ===== Mobile Responsive ===== */
+@media(max-width:768px){
+  body{overflow:auto;height:auto}
+  .admin-page{height:auto;min-height:100vh}
+  .topbar{padding:0 12px;height:48px}
+  .topbar .logo{font-size:14px}
+  .topbar .user-info{font-size:12px}
+  .layout{flex-direction:column;height:auto}
+  .sidebar{width:100%;display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid #e2e5ea;padding:0;gap:0;background:#fff}
+  .sidebar .item{white-space:nowrap;padding:10px 14px;font-size:13px;border-left:none;border-bottom:3px solid transparent;flex-shrink:0}
+  .sidebar .item.active{border-left:none;border-bottom-color:#4361ee}
+  .main{padding:12px;overflow:visible}
+  .login-box{width:90%;padding:28px 20px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat-card{padding:12px}
+  .stat-card .n{font-size:22px}
+  .modal{width:96vw;max-height:90vh;border-radius:8px}
+  .modal-b{padding:12px 14px}
+  .modal-b .row2,.modal-b .row3{grid-template-columns:1fr}
+  table{font-size:12px}
+  th,td{padding:6px 8px}
+  .btn-xs{padding:3px 8px;font-size:11px}
+  .toolbar h2{font-size:14px}
+}
+@media(max-width:480px){
+  .stats{grid-template-columns:repeat(2,1fr);gap:6px}
+  .stat-card{padding:10px}
+  .stat-card .n{font-size:18px}
+  .stat-card .l{font-size:11px}
+  .sidebar .item{padding:8px 10px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Login ===== -->
+<div class="login-page" id="loginPage">
+  <div class="login-box">
+    <h1>FlashConnect</h1>
+    <p class="sub">管理后台</p>
+    <div class="error" id="loginError"></div>
+    <label>用户名</label>
+    <input type="text" id="loginUser" placeholder="Admin" autocomplete="username">
+    <label>密码</label>
+    <input type="password" id="loginPass" placeholder="密码" autocomplete="current-password">
+    <button class="btn" id="loginBtn" onclick="login()">登录</button>
+  </div>
+</div>
+
+<!-- ===== Admin ===== -->
+<div class="admin-page" id="adminPage">
+  <div class="topbar">
+    <div class="logo">FlashConnect 管理后台</div>
+    <div class="user-info">
+      <span id="topUser"></span>
+      
+      <span class="logout" onclick="logout()">退出</span>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main" id="mainContent"></div>
+  </div>
+</div>
+
+<!-- ===== Modal ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-h"><span id="modalTitle"></span><button class="close" onclick="closeModal()">×</button></div>
+    <div class="modal-b" id="modalBody"></div>
+    <div class="modal-f" id="modalFooter"></div>
+  </div>
+</div>
+
+<script>
+// ===== Config =====
+const API = 'https://<API_DOMAIN>'; // 后端地址，部署时按需修改
+
+// ===== State =====
+let token = localStorage.getItem('token') || '';
+let user = JSON.parse(localStorage.getItem('user') || '{}');
+
+// ===== Init =====
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(token) showAdmin(); else showLogin();
+  document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+});
+
+// ===== Auth =====
+function showLogin(){ document.getElementById('loginPage').style.display='flex'; document.getElementById('adminPage').style.display='none'; }
+function showAdmin(){ document.getElementById('loginPage').style.display='none'; document.getElementById('adminPage').style.display='flex'; renderSidebar(); navigate('dashboard'); }
+function logout(){ token=''; localStorage.removeItem('token'); localStorage.removeItem('user'); showLogin(); }
+
+async function login(){
+  const u=document.getElementById('loginUser').value.trim(), p=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginError'); err.style.display='none';
+  if(!u||!p){ err.textContent='请输入用户名和密码'; err.style.display='block'; return; }
+  try{
+    const r=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(d.code!==200){ err.textContent=d.msg||'登录失败'; err.style.display='block'; return; }
+    token=d.data; user={username:u}; localStorage.setItem('token',token); localStorage.setItem('user',JSON.stringify(user));
+    showAdmin();
+  }catch(e){ err.textContent='无法连接到服务器'; err.style.display='block'; }
+}
+
+async function api(method,path,body){
+  const opt={method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}};
+  if(body) opt.body=JSON.stringify(body);
+  const r=await fetch(API+path,opt);
+  return r.json();
+}
+
+// ===== Navigation =====
+function renderSidebar(){
+  const sb=document.getElementById('sidebar');
+  sb.innerHTML='<div class="item active" data-page="dashboard" onclick="navigate(\'dashboard\')">📊 仪表盘</div>'+
+    '<div class="item" data-page="users" onclick="navigate(\'users\')">👤 用户管理</div>'+
+    '<div class="item" data-page="vps" onclick="navigate(\'vps\')">🖥️ VPS 管理</div>'+
+    '<div class="item" data-page="packages" onclick="navigate(\'packages\')">📦 套餐管理</div>'+
+    '<div class="item" data-page="orders" onclick="navigate(\'orders\')">📋 订单管理</div>';
+}
+
+function navigate(page){
+  document.querySelectorAll('.sidebar .item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+  const map={dashboard:renderDashboard,users:renderUsers,vps:renderVps,packages:renderPackages,orders:renderOrders};
+  document.getElementById('mainContent').innerHTML='<div class="loading">加载中...</div>';
+  if(map[page]) map[page]();
+}
+
+// ===== Modal =====
+function openModal(title,body,footer){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalFooter').innerHTML=footer;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('active'); }
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// ==================== DASHBOARD ====================
+async function renderDashboard(){
+  const el=document.getElementById('mainContent');
+  try{
+    const d=await api('GET','/api/admin/dashboard');
+    if(d.code!==200){ el.innerHTML='<div class="empty">获取数据失败</div>'; return; }
+    const s=d.data;
+    el.innerHTML=`
+      <h2 style="margin-bottom:16px;font-size:16px">仪表盘</h2>
+      <div class="stats">
+        <div class="stat-card"><div class="n">${s.totalUsers}</div><div class="l">总用户</div></div>
+        <div class="stat-card"><div class="n">${s.todayNewUsers}</div><div class="l">今日注册</div></div>
+        <div class="stat-card"><div class="n">${s.activeSubscriptions}</div><div class="l">活跃订阅</div></div>
+        <div class="stat-card"><div class="n">${s.totalOrders}</div><div class="l">总订单</div></div>
+        <div class="stat-card"><div class="n">${s.successOrders}</div><div class="l">已支付</div></div>
+        <div class="stat-card"><div class="n">${s.todayOrders}</div><div class="l">今日订单</div></div>
+        <div class="stat-card"><div class="n">¥${s.totalRevenue}</div><div class="l">总收入</div></div>
+      </div>`;
+  }catch(e){ el.innerHTML='<div class="empty">服务器连接失败</div>'; }
+}
+
+// ==================== USERS ====================
+async function renderUsers(){
+  const el=document.getElementById('mainContent');
+  el.innerHTML='<div class="loading">加载中...</div>';
+  try{
+    const [ur,sr]=await Promise.all([api('GET','/api/admin/users'),api('GET','/api/admin/users/subscriptions')]);
+    if(ur.code!==200){ el.innerHTML='<div class="empty">获取失败</div>'; return; }
+    const subMap={};(sr.data||[]).forEach(s=>{subMap[s.id]=s});
+    const rows=ur.data.map(u=>{
+      const sub=subMap[u.id];
+      const expire=sub?.expireDate?new Date(sub.expireDate).toLocaleDateString():'-';
+      const expired=sub?.expireDate&&new Date(sub.expireDate)<new Date();
+      return `<tr>
+      <td title="${u.id}">${u.id||'-'}</td>
+      <td>${u.accountName||'-'}</td>
+      <td>${u.email||'-'}</td>
+      <td><span class="badge ${u.role==='admin'?'r':u.role==='user'?'b':'y'}">${u.role||'-'}</span></td>
+      <td><span class="badge ${u.status==='active'?'g':u.status==='banned'?'r':'y'}">${u.status||'-'}</span></td>
+      <td>¥${sub?.allCost||'0'}</td>
+      <td style="font-size:12px">${sub?.packageId||'-'}</td>
+      <td style="color:${expired?'#c62828':'#2e7d32'};font-size:12px">${expire}</td>
+      <td>
+        ${u.role==='admin'?'<span style="font-size:11px;color:#aaa">管理员</span>':
+          `<button class="btn btn-xs ${u.status==='banned'?'btn-g':'btn-r'}" onclick="toggleUser('${u.id}','${u.status}')">${u.status==='banned'?'解封':'封禁'}</button>`}
+      </td>
+    </tr>`}).join('');
+    el.innerHTML=`
+      <div class="toolbar"><h2>用户管理</h2></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>累计消费</th><th>当前套餐</th><th>到期时间</th><th>操作</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="9"><div class="empty">暂无用户</div></td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }catch(e){ el.innerHTML='<div class="empty">服务器连接失败</div>'; }
+}
+
+async function toggleUser(id,status){
+  const action=status==='banned'?'unban':'ban';
+  if(!confirm(`确定${action==='ban'?'封禁':'解封'}该用户？`)) return;
+  const d=await api('POST',`/api/admin/users/${id}/${action}`);
+  if(d.code===200) renderUsers(); else alert(d.msg||'操作失败');
+}
+
+// ==================== VPS 管理 ====================
+async function renderVps(){
+  const el=document.getElementById('mainContent');
+  el.innerHTML='<div class="loading">加载中...</div>';
+  try{
+    const d=await api('GET','/api/admin/vps-servers');
+    if(d.code!==200){ el.innerHTML='<div class="empty">获取失败</div>'; return; }
+    const rows=(d.data||[]).map(v=>`<tr>
+      <td title="${v.id}">${v.serverName||'-'}</td>
+      <td>${v.country||'-'}</td>
+      <td>${v.endpoint||'-'}:${v.port||'51820'}</td>
+      <td>${v.subnet||'-'}</td>
+      <td><span class="badge ${v.isOnline?'g':'r'}">${v.isOnline?'在线':'离线'}</span></td>
+      <td>
+        <button class="btn btn-xs btn-p" onclick="editVps('${v.id}')">编辑</button>
+        <button class="btn btn-xs btn-o" onclick="initSlots('${v.id}')">初始化槽位</button>
+        <button class="btn btn-xs btn-r" onclick="deleteVps('${v.id}')">删除</button>
+      </td>
+    </tr>`).join('');
+    el.innerHTML=`
+      <div class="toolbar"><h2>VPS 服务器管理</h2><button class="btn btn-p" onclick="addVps()">+ 新增 VPS</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>名称</th><th>地区</th><th>端点</th><th>子网</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="6"><div class="empty">暂无 VPS 服务器，请先添加</div></td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }catch(e){ el.innerHTML='<div class="empty">服务器连接失败</div>'; }
+}
+
+async function loadPackagesForSelect(){
+  try{ const d=await api('GET','/api/admin/packages'); return d.code===200?d.data:[]; }catch(e){ return []; }
+}
+
+function vpsForm(v,packages){
+  const f=n=>v?v[n]||'':'';
+  const pkgs=packages||[];
+  // 已关联的套餐 ID 集合（编辑时预选中）
+  const selectedPkgIds = new Set((v?.packageCategories||[]).map(p => p.id));
+  return `
+    <div class="row3">
+      <div><label>VPS 名称</label><input id="vf_name" value="${f('serverName')}"></div>
+      <div><label>地区</label><input id="vf_country" value="${f('country')}" placeholder="香港/美国/日本"></div>
+      <div><label>主机 IP</label><input id="vf_host" value="${f('host')}"></div>
+    </div>
+    <div class="row3">
+      <div><label>SSH 端口</label><input id="vf_sshPort" value="${f('sshPort')||'22'}" type="number"></div>
+      <div><label>SSH 用户</label><input id="vf_sshUser" value="${f('sshUser')}" placeholder="如 root"></div>
+      <div><label>SSH 密码</label><input id="vf_sshPass" value="${f('sshPassword')}" type="password" placeholder="如用密钥可留空"></div>
+    </div>
+    <div class="row2">
+      <div><label>服务器公钥 (ServerPublicKey)</label><input id="vf_pubkey" value="${f('serverPublicKey')}"></div>
+      <div><label>服务器私钥 (ServerPrivateKey)</label><input id="vf_privkey" value="${f('serverPrivateKey')}" placeholder="VPS 的 PrivateKey，生成 wg0.conf 用"></div>
+    </div>
+    <div class="row2">
+      <div><label>端点 (Endpoint)</label><input id="vf_endpoint" value="${f('endpoint')}" placeholder="App 连接地址，一般是公网 IP"></div>
+      <div><label>WireGuard 接口名</label><input id="vf_wgIf" value="${f('wireGuardInterface')||'wg0'}"></div>
+    </div>
+    <div class="row3">
+      <div><label>端口</label><input id="vf_port" value="${f('port')||'51820'}"></div>
+      <div><label>子网</label><input id="vf_subnet" value="${f('subnet')||'10.0.0.0/24'}"></div>
+      <div><label>DNS</label><input id="vf_dns" value="${f('dns')||'8.8.8.8, 8.8.4.4'}"></div>
+    </div>
+    <label>AllowedIPs</label><input id="vf_allowed" value="${f('allowedIPs')||'0.0.0.0/0'}">
+    <label>关联套餐（可多选）</label>
+    <div id="vf_packages" style="margin:6px 0 10px 0">
+      ${pkgs.length === 0 ? '<span style="color:#aaa;font-size:13px">暂无套餐，请先创建套餐</span>' :
+        pkgs.map(p => `
+          <label style="display:inline-block;background:${selectedPkgIds.has(p.id)?'#eef0ff':'#f5f5f5'};border:1px solid ${selectedPkgIds.has(p.id)?'#4361ee':'#ddd'};border-radius:5px;padding:5px 10px;margin:3px 4px;cursor:pointer;font-weight:normal;font-size:13px;transition:all .1s" onclick="togglePkgChip(this,'${p.id}')">
+            <input type="checkbox" value="${p.id}" ${selectedPkgIds.has(p.id)?'checked':''} style="display:none"> ${p.packageName}
+          </label>
+        `).join('')
+      }
+    </div>
+    <label style="margin-top:12px"><input type="checkbox" id="vf_online" ${(v&&v.isOnline)||!v?'checked':''}> 在线（允许用户连接）</label>`;
+}
+
+async function addVps(){
+  const pkgs=await loadPackagesForSelect();
+  openModal('新增 VPS 服务器',vpsForm(null,pkgs),'<button class="btn btn-p" onclick="saveVps(null)">创建</button><button class="btn" onclick="closeModal()" style="background:#e2e5ea;color:#555">取消</button>');
+}
+
+async function editVps(id){
+  const d=await api('GET','/api/admin/vps-servers/'+id);
+  if(d.code!==200){ alert('获取 VPS 信息失败'); return; }
+  const pkgs=await loadPackagesForSelect();
+  openModal('编辑 VPS 服务器',vpsForm(d.data,pkgs),`<button class="btn btn-p" onclick="saveVps('${id}')">保存</button><button class="btn" onclick="closeModal()" style="background:#e2e5ea;color:#555">取消</button>`);
+}
+
+// 点击套餐 chip 切换选中效果
+function togglePkgChip(el, pkgId){
+  const cb = el.querySelector('input[type="checkbox"]');
+  if(!cb) return;
+  cb.checked = !cb.checked;
+  el.style.background = cb.checked ? '#eef0ff' : '#f5f5f5';
+  el.style.borderColor = cb.checked ? '#4361ee' : '#ddd';
+}
+
+async function saveVps(id){
+  const g=v=>document.getElementById(v)?.value||'';
+  // 收集选中的套餐 ID
+  const pkgCheckboxes = document.querySelectorAll('#vf_packages input[type="checkbox"]:checked');
+  const packageCategoryIds = Array.from(pkgCheckboxes).map(cb => cb.value);
+  const body={
+    serverName:g('vf_name'),country:g('vf_country'),host:g('vf_host'),
+    sshPort:parseInt(g('vf_sshPort'))||22,sshUser:g('vf_sshUser'),sshPassword:g('vf_sshPass'),
+    wireGuardInterface:g('vf_wgIf')||'wg0',
+    serverPublicKey:g('vf_pubkey'),serverPrivateKey:g('vf_privkey'),endpoint:g('vf_endpoint'),
+    port:g('vf_port'),subnet:g('vf_subnet'),dns:g('vf_dns'),allowedIPs:g('vf_allowed'),
+    packageCategoryIds:packageCategoryIds,
+    isOnline:document.getElementById('vf_online')?.checked||false
+  };
+  const d=id?await api('PUT','/api/admin/vps-servers/'+id,body):await api('POST','/api/admin/vps-servers',body);
+  if(d.code===200){ closeModal(); renderVps(); }else alert(d.msg||'操作失败');
+}
+
+async function deleteVps(id){
+  if(!confirm('确定删除该 VPS 服务器？关联的槽位不会被自动清理。')) return;
+  const d=await api('DELETE','/api/admin/vps-servers/'+id);
+  if(d.code===200) renderVps(); else alert(d.msg||'删除失败');
+}
+
+/// 初始化槽位：生成 253 个客户端配置并返回 wg0.conf
+async function initSlots(id){
+  if(!confirm('确定初始化该 VPS 的 253 个槽位？此操作不可逆。\n请确保 VPS 服务器已添加且 API 服务器有 wg 命令。')) return;
+  try{
+    const d=await api('POST','/api/admin/vps-servers/'+id+'/init-slots');
+    if(d.code!==200){ alert(d.msg||'初始化失败'); return; }
+    // 显示 wg0.conf
+    openModal('槽位初始化成功 — 复制到 VPS',
+      `<p style="margin-bottom:8px;color:#555;font-size:13px">已将以下内容复制到剪贴板，请粘贴到 VPS 的 <code>/etc/wireguard/wg0.conf</code>，然后执行 <code>wg-quick up wg0</code></p>
+      <div class="wg-conf" id="wgConfContent">${escapeHtml(d.data)}</div>`,
+      '<button class="btn btn-p" onclick="copyWgConf()">📋 复制配置</button><button class="btn" onclick="closeModal()" style="background:#e2e5ea;color:#555">完成</button>'
+    );
+    // 自动复制
+    setTimeout(copyWgConf, 500);
+  }catch(e){ alert('初始化失败：'+e.message); }
+}
+
+function copyWgConf(){
+  const el=document.getElementById('wgConfContent');
+  if(!el) return;
+  navigator.clipboard.writeText(el.textContent).then(()=>{
+    // 按钮文字反馈
+    const btn=document.querySelector('#modalFooter .btn-p');
+    if(btn){ const t=btn.textContent; btn.textContent='✅ 已复制'; setTimeout(()=>btn.textContent=t,2000); }
+  }).catch(()=>{
+    // fallback: 手动选中
+    const range=document.createRange(); range.selectNode(el);
+    window.getSelection().removeAllRanges(); window.getSelection().addRange(range);
+  });
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// ==================== PACKAGES ====================
+async function renderPackages(){
+  const el=document.getElementById('mainContent');
+  el.innerHTML='<div class="loading">加载中...</div>';
+  try{
+    const d=await api('GET','/api/admin/packages');
+    if(d.code!==200){ el.innerHTML='<div class="empty">获取失败</div>'; return; }
+    const rows=(d.data||[]).map(p=>`<tr>
+      <td>${p.id||'-'}</td>
+      <td>${p.packageName||'-'}</td>
+      <td>${p.packageType||'-'}</td>
+      <td>¥${p.packagePrice||'0'}</td>
+      <td>${p.packageDescription||'-'}</td>
+      <td>
+        <button class="btn btn-xs btn-p" onclick="editPackage('${p.id}')">编辑</button>
+        <button class="btn btn-xs btn-r" onclick="deletePackage('${p.id}')">删除</button>
+      </td>
+    </tr>`).join('');
+    el.innerHTML=`
+      <div class="toolbar"><h2>套餐管理</h2><button class="btn btn-p" onclick="addPackage()">+ 新增套餐</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>名称</th><th>类型</th><th>价格</th><th>描述</th><th>操作</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="6"><div class="empty">暂无套餐</div></td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }catch(e){ el.innerHTML='<div class="empty">服务器连接失败</div>'; }
+}
+
+function pkgForm(p){
+  const f=v=>p?p[v]||'':'';
+  return `
+    <label>套餐名称</label><input id="pf_name" value="${f('packageName')}">
+    <label>套餐类型</label>
+    <select id="pf_type">
+      <option value="一周" ${f('packageType')==='一周'?'selected':''}>一周</option>
+      <option value="月" ${f('packageType')==='月'?'selected':''}>月</option>
+      <option value="季" ${f('packageType')==='季'?'selected':''}>季</option>
+      <option value="年" ${f('packageType')==='年'?'selected':''}>年</option>
+    </select>
+    <label>价格（元）</label><input id="pf_price" value="${f('packagePrice')}">
+    <label>描述</label><textarea id="pf_desc" rows="3">${f('packageDescription')}</textarea>`;
+}
+
+function addPackage(){
+  openModal('新增套餐',pkgForm(null),'<button class="btn btn-p" onclick="savePackage(null)">创建</button><button class="btn" onclick="closeModal()" style="background:#e2e5ea;color:#555">取消</button>');
+}
+
+async function editPackage(id){
+  const d=await api('GET','/api/admin/packages/'+id);
+  if(d.code!==200){ alert('获取套餐信息失败'); return; }
+  openModal('编辑套餐',pkgForm(d.data),`<button class="btn btn-p" onclick="savePackage('${id}')">保存</button><button class="btn" onclick="closeModal()" style="background:#e2e5ea;color:#555">取消</button>`);
+}
+
+async function savePackage(id){
+  const body={packageName:document.getElementById('pf_name').value,packageType:document.getElementById('pf_type').value,packagePrice:document.getElementById('pf_price').value,packageDescription:document.getElementById('pf_desc').value};
+  const d=id?await api('PUT','/api/admin/packages/'+id,body):await api('POST','/api/admin/packages',body);
+  if(d.code===200){ closeModal(); renderPackages(); }else alert(d.msg||'操作失败');
+}
+
+async function deletePackage(id){
+  if(!confirm('确定删除该套餐？')) return;
+  const d=await api('DELETE','/api/admin/packages/'+id);
+  if(d.code===200) renderPackages(); else alert(d.msg||'删除失败');
+}
+
+// ==================== ORDERS ====================
+async function renderOrders(){
+  const el=document.getElementById('mainContent');
+  el.innerHTML='<div class="loading">加载中...</div>';
+  try{
+    const d=await api('GET','/api/admin/orders');
+    if(d.code!==200){ el.innerHTML='<div class="empty">获取失败</div>'; return; }
+    const rows=(d.data||[]).map(o=>`<tr>
+      <td>${o.id||'-'}</td>
+      <td>${o.accountId||'-'}</td>
+      <td>¥${o.topUpAmount||'0'}</td>
+      <td>${o.packageId||'-'}</td>
+      <td><span class="badge ${o.status==='Success'?'g':o.status==='Pending'?'y':'r'}">${o.status||'-'}</span></td>
+      <td>${o.topUpTime?new Date(o.topUpTime).toLocaleString():'-'}</td>
+      <td>
+        ${o.status==='Pending'?`<button class="btn btn-xs btn-g" onclick="markPaid('${o.id}')">标记已支付</button>`:'<span style="font-size:11px;color:#aaa">—</span>'}
+      </td>
+    </tr>`).join('');
+    el.innerHTML=`
+      <div class="toolbar"><h2>订单管理</h2></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>订单号</th><th>用户ID</th><th>金额</th><th>套餐</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="7"><div class="empty">暂无订单</div></td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }catch(e){ el.innerHTML='<div class="empty">服务器连接失败</div>'; }
+}
+
+async function markPaid(id){
+  if(!confirm('确定手动标记该订单为已支付？')) return;
+  const d=await api('POST','/api/admin/orders/'+id+'/mark-paid');
+  if(d.code===200) renderOrders(); else alert(d.msg||'操作失败');
+}
+</script>
+</body>
+</html>
