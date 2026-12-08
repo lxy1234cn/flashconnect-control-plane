@@ -42,3 +42,9 @@ flowchart LR
 | [部署指南](FlashConnect/Docs/deployment.md) | 数据库、配置、发布、管理前端、VPS 节点 |
 | [管理后台](FlashConnect/Docs/deploy/admin.html) | 静态管理页面 |
 | [建库脚本](FlashConnect/init.sql) | 全新建库 SQL |
+
+## 声明
+
+本项目为个人技术作品，仅供学习与参考。如需实际部署，请自行评估所在国家/地区的法律与合规要求，并承担相应责任。
+
+第三方组件（.NET 8、EF Core、SQL Server 客户端库等）遵循其各自许可证。
